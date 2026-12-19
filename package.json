@@ -1,0 +1,9 @@
+{
+  "name": "netpulse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Speed, latency, jitter, packet loss and bufferbloat tests with a live multi-target network monitor. Runs on Vercel.",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": { "dev": "vercel dev", "deploy": "vercel --prod" }
+}

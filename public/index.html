@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetPulse: speed test, bufferbloat test and live network monitor</title>
+<meta name="description" content="Measure download, upload, latency, jitter, packet loss and bufferbloat, then keep an eye on your connection with a live multi-target monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231f4fff'/%3E%3Cpath d='M3 18h6l3-9 5 15 4-11 2 5h6' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">Net<i>Pulse</i></a>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" aria-selected="true" data-tab="test">Speed test</button>
+    <button role="tab" aria-selected="false" data-tab="bloat">Bufferbloat</button>
+    <button role="tab" aria-selected="false" data-tab="monitor">Live monitor</button>
+    <button role="tab" aria-selected="false" data-tab="history">History</button>
+  </nav>
+  <div class="net-state"><span class="dot ok" id="onlineDot"></span><span id="onlineState">Online</span></div>
+</header>
+
+<main>
+  <!-- SPEED TEST -->
+  <section class="tab active" id="tab-test" role="tabpanel">
+    <div class="panel readout">
+      <div class="readout-main">
+        <div class="phase" id="phaseLabel">Ready when you are</div>
+        <div class="big"><span id="big">0.0</span><span id="bigUnit">Mbps</span></div>
+        <div class="controls">
+          <button class="go" id="startBtn">Start test</button>
+          <label>Length
+            <select id="dur">
+              <option value="6000">Quick</option>
+              <option value="10000" selected>Standard</option>
+              <option value="20000">Thorough</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="withBloat" checked> Include bufferbloat</label>
+        </div>
+      </div>
+      <div class="trace-wrap">
+        <h3 id="traceTitle">Live trace</h3>
+        <canvas id="trace"></canvas>
+      </div>
+    </div>
+
+    <div class="strip">
+      <div class="c-lat"><span>Ping</span><b id="mPing">–</b><i>ms</i></div>
+      <div class="c-lat"><span>Jitter</span><b id="mJitter">–</b><i>ms</i></div>
+      <div class="c-down"><span>Download</span><b id="mDown">–</b><i>Mbps</i></div>
+      <div class="c-up"><span>Upload</span><b id="mUp">–</b><i>Mbps</i></div>
+      <div><span>Packet loss</span><b id="mLoss">–</b><i>%</i></div>
+      <div><span>Bufferbloat</span><b id="mBloat">–</b></div>
+    </div>
+
+    <div class="two">
+      <div>
+        <h2>What this connection can handle</h2>
+        <ul class="usage" id="usage"><li class="empty">Run a test to see how it fares for calls, gaming and streaming.</li></ul>
+      </div>
+      <div>
+        <h2>Your connection</h2>
+        <dl id="conn"></dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUFFERBLOAT -->
+  <section class="tab" id="tab-bloat" role="tabpanel">
+    <div class="panel bloat-head">
+      <div class="grade" id="bGrade">–</div>
+      <div>
+        <h2 id="bTitle">Does your connection stay responsive under load?</h2>
+        <p id="bText">Bufferbloat is the lag that appears when a download or upload fills your router's queue. This test measures your latency while idle, then while downloading, then while uploading.</p>
+        <div class="controls" style="margin-top:12px">
+          <button class="go" id="bloatBtn">Run bufferbloat test</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="three">
+      <div><span>Idle latency</span><b id="bIdle">–</b><small>ms</small></div>
+      <div><span>Latency while downloading</span><b id="bDown">–</b><small id="bDownD"></small></div>
+      <div><span>Latency while uploading</span><b id="bUp">–</b><small id="bUpD"></small></div>
+    </div>
+
+    <div class="panel chart-box">
+      <canvas id="bloatChart"></canvas>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--lat)"></i>Round-trip time in ms</span>
+        <span><i class="sw" style="background:var(--down)"></i>Download load</span>
+        <span><i class="sw" style="background:var(--up)"></i>Upload load</span>
+      </div>
+    </div>
+
+    <div class="fix">
+      <h2>How to fix a poor grade</h2>
+      <ul>
+        <li>Turn on Smart Queue Management (SQM) on your router. Look for fq_codel or CAKE, and set the limits to about 90% of your measured speeds.</li>
+        <li>If your router has no SQM, set a manual bandwidth limit slightly under your line speed so the queue builds in the router instead of at your ISP.</li>
+        <li>Pause cloud backups and large uploads during calls and games. Uploads are the usual cause of the worst spikes.</li>
+        <li>Use a wired connection for anything latency sensitive. Wi-Fi adds its own queueing on top.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- MONITOR -->
+  <section class="tab" id="tab-monitor" role="tabpanel">
+    <div class="bar">
+      <button class="go" id="monBtn">Start monitoring</button>
+      <label>Every
+        <select id="monInt">
+          <option value="1000" selected>1 second</option>
+          <option value="2000">2 seconds</option>
+          <option value="5000">5 seconds</option>
+          <option value="15000">15 seconds</option>
+        </select>
+      </label>
+      <button class="ghost" id="monReset">Clear data</button>
+      <div class="status-line"><span class="dot" id="monDot"></span><span id="monStatus">Not running</span></div>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Target</th><th>Now</th><th>Average</th><th>Best</th><th>Worst</th><th>Jitter</th><th>Loss</th><th>Last 2 minutes</th><th></th></tr>
+        </thead>
+        <tbody id="monRows"></tbody>
+      </table>
+    </div>
+
+    <form class="bar" id="addForm">
+      <input type="text" id="addName" placeholder="Name" aria-label="Target name" size="14">
+      <input type="url" id="addUrl" placeholder="https://example.com/" aria-label="Target URL" size="30" required>
+      <button class="ghost" type="submit">Add target</button>
+    </form>
+    <p class="note">Probes run in your browser. External targets are timed until their first response arrives, so the numbers include DNS-free HTTPS round trips on an open connection. A target counts as lost if it does not answer within 3 seconds. If only some targets fail the problem is upstream of you. If all of them fail, your own connection is down.</p>
+
+    <h2 style="margin-top:22px">Event log</h2>
+    <ul class="log" id="monLog"><li><time></time><span></span><span class="empty">Nothing yet.</span></li></ul>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="tab" id="tab-history" role="tabpanel">
+    <div class="bar">
+      <button class="ghost" id="expCsv">Export CSV</button>
+      <button class="ghost" id="expJson">Export JSON</button>
+      <button class="ghost" id="histClear">Clear history</button>
+    </div>
+    <div class="panel hist-chart">
+      <canvas id="histChart"></canvas>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--down)"></i>Download Mbps</span>
+        <span><i class="sw" style="background:var(--up)"></i>Upload Mbps</span>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>When</th><th>Download</th><th>Upload</th><th>Ping</th><th>Jitter</th><th>Loss</th><th>Bufferbloat</th><th>Edge</th></tr></thead>
+        <tbody id="histRows"></tbody>
+      </table>
+    </div>
+    <p class="note">Results are stored only in this browser.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Speeds are measured between your browser and the nearest Vercel edge location, so they show what your connection can deliver to a nearby server. Results vary with Wi-Fi quality, other devices on the network and browser limits. For a fair reading, close other downloads and test on a wired connection.</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>
